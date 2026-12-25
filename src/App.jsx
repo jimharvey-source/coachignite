@@ -15,6 +15,7 @@ import {
   createSuiteClient,
   personIdFromUrl,
   loadPerson,
+  loadManagerName,
   hasSuiteAccess,
   saveToolSession,
   sourceSessionIdFromUrl,
@@ -274,6 +275,17 @@ export default function CoachIgnite() {
     });
     return () => subscription.unsubscribe();
   }, []);
+
+  // The manager's name comes from their account. Keyed on the id, so it fills once and never
+  // comes back over a name the manager has cleared or changed.
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    loadManagerName(supabase, user.id).then(name => {
+      if (!cancelled && name) setForm(prev => ({ ...prev, managerName: prev.managerName || name }));
+    });
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   // The suite. Who is signed in, do they have access, and which person are
   // they working on. Entitlement is one call now, replacing the local flag.
