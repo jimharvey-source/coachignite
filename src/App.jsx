@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import MethodLink from "./MethodLink.jsx";
+import ToolShell from "./ToolShell.jsx";
 import SignInModal from "./SignInModal.jsx";
+import {
+  LEVELS, SIGNIN_THEME, displayName, StepHead, TextField, ToggleGroup, CarriedPanel, Reading, SharpenPanel,
+  OutputBox, NextOnRecord, AddedNote, ResultBar, LastFree, UpgradeModal, Drawer, DrawerItem, HowItWorks, ToolFoot,
+} from "./ToolParts.jsx";
 
-// The way back to the app, from the header and from the end of every result.
-const DASHBOARD_URL = "https://app.management-ignition.com/";
-// Coach Ignite is not sold on its own. Subscriptions and access codes live in the app.
-const SUBSCRIBE_URL = "https://app.management-ignition.com/account";
 // PDF file names: tool, person, then what the work is about, so a saved file says what it is.
 const pdfName = (...parts) => parts
   .map(s => String(s || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim())
@@ -35,12 +35,7 @@ const supabase = createSuiteClient({
   anonKey: "sb_publishable_JQMFDaTz5g-2ZlitosUTeA_C9B48-Lc",
 });
 
-// Coach Ignite's tool colour. An identity mark only: the 3px top line.
-// Never text, never a button fill, never a panel ground or border.
-const ORANGE = "#ff9800";
-
-// Management Ignition design system, 4 October 2026. Same names, new values.
-// Teal (accent) is the method speaking: never a button fill, never a link.
+// These colours are saved with each challenge zone. The page itself is styled by class in tool.css.
 const COLORS = {
   navy: "#1b2a4a",        // ink: headlines, primary buttons
   navyMid: "#2a3d63",     // ink-2: body copy
@@ -61,17 +56,7 @@ const COLORS = {
   tealLight: "#e9f3f3",   // accent-soft; text on it is ink
   canvas: "#f6f8fb",
   sunk: "#eef2f6",
-  tool: ORANGE,           // Coach Ignite
 };
-
-// Names arrive as typed. "joyce adams" shows as "Joyce Adams". Display only.
-const displayName = (s) => String(s || "").trim().split(/\s+/).map(w => w ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(" ");
-
-const FONT = {
-  sans: '"Instrument Sans", -apple-system, "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif',
-  spoken: 'Fraunces, "Iowan Old Style", Georgia, serif',
-};
-const SHADOW = "0 1px 2px rgba(27,42,74,0.05), 0 18px 44px -28px rgba(27,42,74,0.30)";
 
 // ─── Challenge / Support Zone ────────────────────────────────────────────────
 
@@ -229,132 +214,15 @@ function saveLocalSession(data) {
 
 const FREE_LIMIT = 3;
 
-// ─── Reusable components ──────────────────────────────────────────────────────
-
-function Badge({ color, children }) {
-  const styles = {
-    teal:   { bg: COLORS.tealLight,  text: COLORS.navy },
-    amber:  { bg: COLORS.amberLight, text: COLORS.amber },
-    green:  { bg: COLORS.greenLight, text: COLORS.green },
-    blue:   { bg: COLORS.sunk,       text: COLORS.navyMid },
-  };
-  const s = styles[color] || styles.blue;
-  return (
-    <span style={{ background: s.bg, color: s.text, fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 999, letterSpacing: "0.01em", fontFamily: FONT.sans }}>
-      {children}
-    </span>
-  );
-}
-
-function OutputBox({ title, content, badge, spoken }) {
-  const [copied, setCopied] = useState(false);
-  const [text, setText] = useState(content);
-  useEffect(() => { setText(content); }, [content]);
-  const copy = () => { navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
-  const emailIt = () => {
-    const s = encodeURIComponent(`Coach Ignite: ${title}`), b = encodeURIComponent(text);
-    const a = document.createElement("a"); a.href = `mailto:?subject=${s}&body=${b}`; a.target = "_blank";
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  };
-  const shareIt = async () => {
-    if (navigator.share) { try { await navigator.share({ title: `Coach Ignite: ${title}`, text }); } catch { emailIt(); } }
-    else { emailIt(); }
-  };
-  return (
-    <div style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, overflow: "hidden", marginBottom: 16 }}>
-      <div style={{ padding: "14px 20px", borderBottom: `1px solid ${COLORS.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", background: COLORS.white }}>
-        <span style={{ fontSize: 16, fontWeight: 600, color: COLORS.navy }}>{title}</span>
-        {badge && <Badge color={badge.color}>{badge.label}</Badge>}
-      </div>
-      <div style={{ padding: "8px 12px", borderBottom: `1px solid ${COLORS.border}`, display: "flex", gap: 8 }}>
-        <button onClick={copy} style={{ fontSize: 13, minHeight: 36, padding: "0 14px", border: `1px solid ${COLORS.border}`, borderRadius: 10, background: copied ? COLORS.greenLight : COLORS.white, color: copied ? COLORS.green : COLORS.navy, cursor: "pointer", fontWeight: 500, fontFamily: FONT.sans }}>{copied ? "Copied" : "Copy"}</button>
-        <button onClick={shareIt} style={{ fontSize: 13, minHeight: 36, padding: "0 14px", border: `1px solid ${COLORS.border}`, borderRadius: 10, background: COLORS.white, color: COLORS.navy, cursor: "pointer", fontWeight: 500, fontFamily: FONT.sans }}>Share</button>
-      </div>
-      <textarea value={text} onChange={e => setText(e.target.value)} style={spoken
-        ? { width: "100%", minHeight: 320, padding: "24px 28px", border: "none", outline: "none", resize: "vertical", fontSize: 19, lineHeight: "30px", color: COLORS.navy, fontFamily: FONT.spoken, fontVariationSettings: '"SOFT" 0, "WONK" 0', fontWeight: 400, boxSizing: "border-box", background: COLORS.white }
-        : { width: "100%", minHeight: 280, padding: "20px 24px", border: "none", outline: "none", resize: "vertical", fontSize: 15, lineHeight: 1.65, color: COLORS.navyMid, fontFamily: FONT.sans, boxSizing: "border-box", background: COLORS.white }} />
-    </div>
-  );
-}
-
-function TextField({ label, value, onChange, placeholder, multiline, required, hint }) {
-  const style = { width: "100%", minHeight: 44, padding: "10px 16px", border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 15, color: COLORS.text, background: COLORS.white, boxSizing: "border-box", fontFamily: FONT.sans };
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <label style={{ display: "block", fontSize: 13, fontWeight: 600, letterSpacing: "0.01em", color: COLORS.muted, marginBottom: 8 }}>
-        {label}{required && <span style={{ color: COLORS.red }}> *</span>}
-      </label>
-      {hint && <p style={{ fontSize: 14, color: COLORS.navyMid, margin: "-2px 0 8px", lineHeight: "20px", fontFamily: FONT.sans }}>{hint}</p>}
-      {multiline
-        ? <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={3} style={{ ...style, resize: "vertical" }} />
-        : <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={style} />
-      }
-    </div>
-  );
-}
-
-function ToggleGroup({ label, value, onChange, options, hint }) {
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <label style={{ display: "block", fontSize: 13, fontWeight: 600, letterSpacing: "0.01em", color: COLORS.muted, marginBottom: 8 }}>{label}</label>
-      {hint && <p style={{ fontSize: 14, color: COLORS.navyMid, margin: "-2px 0 8px", lineHeight: "20px", fontFamily: FONT.sans }}>{hint}</p>}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {options.map(o => (
-          <button key={o.value} onClick={() => onChange(o.value)}
-            aria-pressed={value === o.value} style={{ minHeight: 40, padding: "8px 18px", lineHeight: 1.35, border: `1px solid ${value === o.value ? COLORS.navy : COLORS.border}`, boxShadow: value === o.value ? `inset 0 0 0 1px ${COLORS.navy}` : "none", borderRadius: 10, background: value === o.value ? COLORS.sunk : COLORS.white, color: COLORS.navy, fontSize: 14, fontWeight: value === o.value ? 600 : 400, cursor: "pointer", fontFamily: FONT.sans, textAlign: "left", transition: "all 0.15s" }}>
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── Auth Modal ───────────────────────────────────────────────────────────────
-
-// ─── Upgrade Modal ────────────────────────────────────────────────────────────
-
-function UpgradeModal({ onClose, triggered }) {
-  const heading = triggered === "limit" ? `You have used your ${FREE_LIMIT} free sessions`
-    : triggered === "pdf" ? "The branded PDF comes with a subscription"
-    : "Coach Ignite is part of Management Ignition";
-  return (
-    <div role="dialog" aria-modal="true" aria-label={heading} style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
-      <div style={{ background: COLORS.white, borderRadius: 22, boxShadow: SHADOW, padding: "40px 36px", maxWidth: 460, width: "100%", textAlign: "center" }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: COLORS.navy, margin: "0 0 10px", fontFamily: FONT.sans }}>{heading}</h2>
-        <p style={{ fontSize: 14, color: COLORS.muted, margin: "0 0 24px", lineHeight: 1.6, fontFamily: FONT.sans }}>One Management Ignition subscription opens all five tools, with a record for each person on your team and every guide as a branded PDF. If you have an access code, enter it on the same page.</p>
-        <a href={SUBSCRIBE_URL} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "0 24px", background: COLORS.navy, color: "#fff", borderRadius: 10, fontSize: 15, fontWeight: 600, textDecoration: "none", fontFamily: FONT.sans, marginBottom: 10 }}>See subscription options</a>
-        <button onClick={onClose} style={{ background: "none", border: "none", color: COLORS.muted, fontSize: 13, cursor: "pointer", padding: 4, fontFamily: FONT.sans }}>Maybe later</button>
-      </div>
-    </div>
-  );
-}
-
-// ─── History Panel ────────────────────────────────────────────────────────────
-
 function HistoryPanel({ items, onClose }) {
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.55)", display: "flex", justifyContent: "flex-end", zIndex: 1000 }}>
-      <div style={{ background: COLORS.white, width: "100%", maxWidth: 460, height: "100vh", overflowY: "auto", padding: "28px 24px", boxShadow: SHADOW, fontFamily: FONT.sans }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <h3 style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: COLORS.navy, margin: 0 }}>Session history</h3>
-          <button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", fontSize: 24, minWidth: 44, minHeight: 44, cursor: "pointer", color: COLORS.navy, fontFamily: FONT.sans }}>×</button>
-        </div>
-        {items.length === 0
-          ? <p style={{ color: COLORS.muted, fontSize: 14 }}>No saved sessions yet.</p>
-          : items.map(item => (
-            <div key={item.id} style={{ border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "14px 16px", marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                <span style={{ fontSize: 14, fontWeight: 600, color: COLORS.navy }}>{item.coachingTopic || "Untitled session"}</span>
-                <span style={{ fontSize: 12, color: COLORS.muted }}>{item.date || ""}</span>
-              </div>
-              <p style={{ fontSize: 13, color: COLORS.muted, margin: "0 0 6px" }}>{item.managerName} coaching {item.personName}</p>
-              {item.coachingGoal && <Badge color="blue">{item.coachingGoal}</Badge>}
-            </div>
-          ))
-        }
-      </div>
-    </div>
+    <Drawer title="Session history" onClose={onClose}>
+      {items.length === 0 ? <p className="mi-text">No saved sessions yet.</p> : items.map(item => (
+        <DrawerItem key={item.id} title={item.coachingTopic || "Untitled session"} date={item.date || ""} line={`${item.managerName} coaching ${item.personName}`}>
+          {item.coachingGoal && <span className="mi-tag">{item.coachingGoal}</span>}
+        </DrawerItem>
+      ))}
+    </Drawer>
   );
 }
 
@@ -709,82 +577,37 @@ DEVELOPMENT_SUMMARY: [A post-session summary written for ${form.personName} to r
   };
   const remaining = isPro ? null : Math.max(0, FREE_LIMIT - usageCount);
 
+  const typedName = result?.personName || form.personName;
+  const onTeam = person || teamMatch;
+  const canSave = Boolean(user && splitName(typedName));
+  const shortName = onTeam?.first_name || displayName(splitName(typedName)?.first_name || typedName);
+  const upgrade = (trigger) => () => { setUpgradeTrigger(trigger); setShowUpgrade(true); };
+
   return (
-    <div style={{ fontFamily: FONT.sans, background: COLORS.canvas, color: COLORS.text, minHeight: "100vh" }}>
-
-      {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} triggered={upgradeTrigger} />}
+    <ToolShell
+      tool="coach"
+      tag="Pride · the fourth P"
+      line="Describe the person and the situation. Get a GROW-structured coaching guide and a development summary, ready before you walk in."
+      methodSlug="coaching"
+      user={user}
+      isPro={isPro}
+      remaining={remaining}
+      onHistory={() => setShowHistory(true)}
+      onSignIn={() => setShowAuth(true)}
+      onSignOut={signOut}
+      onUpgrade={upgrade("manual")}
+    >
+      {showUpgrade && <UpgradeModal toolName="Coach Ignite" limitHeading={`You have used your ${FREE_LIMIT} free sessions`} onClose={() => setShowUpgrade(false)} triggered={upgradeTrigger} />}
       {showHistory && <HistoryPanel items={history} onClose={() => setShowHistory(false)} />}
-      {showAuth && <SignInModal toolName="Coach Ignite" supabase={supabase} theme={{ COLORS, FONT, SHADOW, danger: COLORS.red }} onClose={() => setShowAuth(false)} />}
+      {showAuth && <SignInModal toolName="Coach Ignite" supabase={supabase} theme={SIGNIN_THEME} onClose={() => setShowAuth(false)} />}
 
-      {/* ── Header ── */}
-      <div style={{ height: 3, background: COLORS.tool }} />
-      <div style={{ background: COLORS.canvas, borderBottom: `1px solid ${COLORS.border}`, padding: "0 24px" }}>
-        <div style={{ maxWidth: 800, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 68, gap: 12, flexWrap: "wrap", padding: "10px 0" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <img src="/mi-mark.svg" alt="" width="26" height="26" style={{ display: "block" }} />
-            <span style={{ fontSize: 18, fontWeight: 600, color: COLORS.navy, letterSpacing: "-0.02em" }}>Coach Ignite</span>
-            <Badge color={isPro ? "green" : "blue"}>{isPro ? "Pro" : "Beta"}</Badge>
-          </div>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-            <a href={DASHBOARD_URL} style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans, textDecoration: "none" }}>Back to dashboard</a>
-            <MethodLink slug="coaching" style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans }} />
-            <button onClick={() => setShowHistory(true)} style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans }}>History</button>
-            {user ? (
-              <>
-                <span style={{ fontSize: 13, color: COLORS.muted, fontFamily: FONT.sans }}>{user.email}</span>
-                <button onClick={signOut} style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, minHeight: 36, padding: "0 14px", fontSize: 14, color: COLORS.navy, fontFamily: FONT.sans, cursor: "pointer" }}>Sign out</button>
-              </>
-            ) : (
-              <button onClick={() => setShowAuth(true)} style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, minHeight: 36, padding: "0 14px", fontSize: 14, color: COLORS.navy, fontFamily: FONT.sans, cursor: "pointer" }}>Sign in</button>
-            )}
-            {!isPro && (
-              <>
-                <span style={{ background: COLORS.sunk, borderRadius: 999, padding: "4px 12px", fontSize: 13, color: COLORS.navyMid, fontFamily: FONT.sans }}>{remaining} free {remaining === 1 ? "use" : "uses"} left</span>
-                <button onClick={() => { setUpgradeTrigger("manual"); setShowUpgrade(true); }} style={{ background: COLORS.navy, border: "none", borderRadius: 10, minHeight: 36, padding: "0 16px", fontSize: 14, color: "#fff", fontFamily: FONT.sans, fontWeight: 600, cursor: "pointer" }}>Upgrade</button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+      {carryError && <p role="alert" className="mi-alert">{carryError}</p>}
 
-      {/* ── Hero ── */}
-      <div style={{ background: COLORS.canvas }}>
-        <div style={{ maxWidth: 800, margin: "0 auto", padding: "48px 24px 8px" }}>
-          <h1 style={{ fontSize: "clamp(32px, 6vw, 40px)", fontWeight: 600, color: COLORS.navy, margin: "0 0 12px", lineHeight: 1.1, letterSpacing: "-0.03em" }}>
-            Prepare for the conversation.<br/>Build the relationship.
-          </h1>
-          <p style={{ fontSize: 18, lineHeight: "28px", color: COLORS.navyMid, margin: 0, maxWidth: "40rem", fontFamily: FONT.sans }}>
-            Describe the person and the situation. Get a GROW-structured coaching guide and a development summary, ready before you walk in.
-          </p>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 800, margin: "0 auto", padding: "28px 24px 60px" }}>
-
-        {/* ── Form ── */}
-        <div style={{ background: COLORS.white, borderRadius: 22, boxShadow: SHADOW, padding: "clamp(24px, 5vw, 48px)", marginBottom: 32 }}>
-
-          <h2 style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: COLORS.navy, margin: "0 0 24px", fontFamily: FONT.sans }}>
-            The coaching situation
-          </h2>
-          {carryError && (
-            <p role="alert" style={{ fontSize: 14, lineHeight: "20px", color: COLORS.navy, background: "#fff3e0", borderRadius: 10, padding: "10px 14px", margin: "0 0 20px", fontFamily: FONT.sans }}>{carryError}</p>
-          )}
-          {carried && (
-            <div style={{ background: "#eef2f6", borderRadius: 10, padding: "14px 18px", margin: "0 0 24px", fontFamily: FONT.sans }}>
-              {carried.from.person_id
-                ? <a href={personRecordUrl(carried.from.person_id)} style={{ fontSize: 13, fontWeight: 600, color: COLORS.navy, textUnderlineOffset: 4 }}>{fromLine(carried.from, person?.first_name)}</a>
-                : <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.navy }}>{fromLine(carried.from, person?.first_name)}</span>}
-              {carried.items.map(([k, v]) => (
-                <div key={k} style={{ marginTop: 10 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted }}>{k}</div>
-                  <div style={{ fontSize: 14, lineHeight: "20px", color: COLORS.navyMid, whiteSpace: "pre-wrap" }}>{v}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0 20px" }}>
+      <section className="mi-panel">
+        <StepHead n="1">The coaching situation</StepHead>
+        <div className="mi-stack">
+          <CarriedPanel carried={carried} firstName={person?.first_name} />
+          <div className="mi-two">
             <TextField label="Your name" value={form.managerName} onChange={f("managerName")} placeholder="Your name" required />
             <TextField label="Person you are coaching" value={form.personName} onChange={f("personName")} placeholder="Their name" required />
           </div>
@@ -796,226 +619,115 @@ DEVELOPMENT_SUMMARY: [A post-session summary written for ${form.personName} to r
           <TextField label="Context and what you have observed" value={form.context} onChange={f("context")}
             placeholder="What have you seen? What has happened? What makes this the right time to address it?"
             multiline />
-
-          <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 16px", fontFamily: FONT.sans }}>Goal for this conversation</h3>
-            <ToggleGroup
-              label="What do you most want this person to leave with?"
-              value={form.coachingGoal}
-              onChange={f("coachingGoal")}
-              options={[
-                { value: "Awareness", label: "Awareness: understand themselves better" },
-                { value: "Commitment", label: "Commitment: agree to take action" },
-                { value: "Reflection", label: "Reflection: extract learning from experience" },
-              ]}
-            />
-          </div>
-
-          <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 16px", fontFamily: FONT.sans }}>
-              About {form.personName || "the person"}
-            </h3>
-            <ToggleGroup
-              label="Skill level for this area"
-              value={form.skillLevel}
-              onChange={f("skillLevel")}
-              options={[{ value: "Low", label: "Low" }, { value: "Medium", label: "Medium" }, { value: "High", label: "High" }]}
-            />
-            <ToggleGroup
-              label="Confidence level"
-              value={form.confidenceLevel}
-              onChange={f("confidenceLevel")}
-              options={[{ value: "Low", label: "Low" }, { value: "Medium", label: "Medium" }, { value: "High", label: "High" }]}
-            />
-          </div>
-
-          {/* Challenge zone preview */}
-          {challengeZone && (
-            <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-              <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 12px", fontFamily: FONT.sans }}>Challenge and support assessment</h3>
-              <div style={{ background: COLORS.sunk, borderRadius: 10, padding: "16px 20px" }}>
-                <p style={{ fontSize: 15, fontWeight: 600, color: COLORS.navy, margin: "0 0 6px", fontFamily: FONT.sans }}>{challengeZone.zone}</p>
-                <p style={{ fontSize: 14, color: COLORS.navyMid, margin: "0 0 6px", fontFamily: FONT.sans, lineHeight: "20px" }}>{challengeZone.summary}</p>
-                <p style={{ fontSize: 13, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans, lineHeight: 1.5 }}>{challengeZone.supportLevel}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Cadence preview */}
-          {cadence && (
-            <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-              <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 12px", fontFamily: FONT.sans }}>Suggested coaching cadence</h3>
-              <div style={{ background: COLORS.tealLight, borderRadius: 10, padding: "16px 20px" }}>
-                <p style={{ fontSize: 15, fontWeight: 600, color: COLORS.navy, margin: "0 0 4px", fontFamily: FONT.sans }}>{cadence.frequency}</p>
-                <p style={{ fontSize: 14, color: COLORS.navy, margin: "0 0 6px", fontFamily: FONT.sans }}>{cadence.format}</p>
-                <p style={{ fontSize: 13, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans, lineHeight: 1.5 }}>{cadence.rationale}</p>
-              </div>
-            </div>
-          )}
-
-          <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 16, marginTop: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14, color: COLORS.navyMid, fontFamily: FONT.sans }}>
-              <input type="checkbox" checked={form.saveLocally} onChange={e => setForm(p => ({ ...p, saveLocally: e.target.checked }))} style={{ width: 18, height: 18, accentColor: COLORS.navy }} />
-              Save this session to history
-            </label>
-            {error && <p style={{ fontSize: 14, color: COLORS.red, margin: 0, fontFamily: FONT.sans }}>{error}</p>}
-          </div>
-
-          <button onClick={generate} disabled={loading}
-            style={{ width: "100%", marginTop: 20, minHeight: 52, padding: "0 24px", background: COLORS.navy, opacity: loading ? 0.7 : 1, color: "#fff", border: "none", borderRadius: 10, fontSize: 16, fontWeight: 600, cursor: loading ? "not-allowed" : "pointer", fontFamily: FONT.sans, transition: "opacity 0.2s" }}>
-            {loading ? "Generating your coaching guide..." : "Generate coaching guide"}
-          </button>
-
-          {!isPro && remaining <= 1 && !loading && (
-            <p style={{ textAlign: "center", fontSize: 13, color: COLORS.amber, marginTop: 12, fontFamily: FONT.sans }}>
-              {remaining === 0 ? "You've used all free sessions." : "Last free session."}{" "}
-              <span style={{ textDecoration: "underline", textUnderlineOffset: 4, cursor: "pointer" }} onClick={() => { setUpgradeTrigger("limit"); setShowUpgrade(true); }}>Upgrade for unlimited access.</span>
-            </p>
-          )}
         </div>
+      </section>
 
-        {/* ── Topic sharpening ── */}
-        {topicCheck && !topicAccepted && (
-          <div style={{ background: COLORS.amberLight, borderRadius: 10, padding: "24px 28px", marginBottom: 24 }}>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 16 }}>
-              <div>
-                <p style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 4px", fontFamily: FONT.sans }}>Your coaching topic needs sharpening</p>
-                <p style={{ fontSize: 14, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans, lineHeight: 1.6 }}>{topicCheck.reason}</p>
-              </div>
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: COLORS.navy, marginBottom: 8, fontFamily: FONT.sans }}>Suggested rewrite. Edit it if you need to.</label>
-              <textarea value={sharpenedTopic} onChange={e => setSharpenedTopic(e.target.value)} rows={3}
-                style={{ width: "100%", padding: "12px 16px", border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 15, lineHeight: 1.6, color: COLORS.text, fontFamily: FONT.sans, boxSizing: "border-box", background: COLORS.white, resize: "vertical" }} />
-            </div>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button onClick={() => { setTopicAccepted(true); runGenerate(sharpenedTopic); }}
-                style={{ minHeight: 44, padding: "0 24px", background: COLORS.navy, color: "#fff", border: "none", borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: FONT.sans }}>
-                Use this and generate the guide
-              </button>
-              <button onClick={() => { setTopicCheck(null); setTopicAccepted(true); setSharpenedTopic(form.coachingTopic); runGenerate(form.coachingTopic); }}
-                style={{ minHeight: 44, padding: "0 24px", background: COLORS.white, color: COLORS.navy, border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 15, fontWeight: 500, cursor: "pointer", fontFamily: FONT.sans }}>
-                Keep my original wording
-              </button>
-            </div>
+      <section className="mi-panel">
+        <StepHead n="2">Goal for this conversation</StepHead>
+        <ToggleGroup label="What do you most want this person to leave with?" value={form.coachingGoal} onChange={f("coachingGoal")} wide
+          options={[
+            { value: "Awareness", label: "Awareness", desc: "Understand themselves better" },
+            { value: "Commitment", label: "Commitment", desc: "Agree to take action" },
+            { value: "Reflection", label: "Reflection", desc: "Extract learning from experience" },
+          ]} />
+      </section>
+
+      <section className="mi-panel">
+        <StepHead n="3">About {displayName(form.personName) || "the person"}</StepHead>
+        <div className="mi-two">
+          <ToggleGroup label="Skill level for this area" value={form.skillLevel} onChange={f("skillLevel")} options={LEVELS} />
+          <ToggleGroup label="Confidence level" value={form.confidenceLevel} onChange={f("confidenceLevel")} options={LEVELS} />
+        </div>
+        {challengeZone && cadence && (
+          <div className="mi-two" style={{ marginTop: 24, alignItems: "stretch" }}>
+            <Reading label="Challenge and support assessment" title={challengeZone.zone} lines={[challengeZone.summary, challengeZone.supportLevel]} />
+            <Reading label="Suggested coaching cadence" title={cadence.frequency} lines={[cadence.format, cadence.rationale]} />
           </div>
         )}
+        <div className="mi-stack" style={{ marginTop: 20 }}>
+          <label className="mi-check">
+            <input type="checkbox" checked={form.saveLocally} onChange={e => setForm(p => ({ ...p, saveLocally: e.target.checked }))} />
+            Save this session to history
+          </label>
+          {error && !result && <p role="alert" className="mi-error">{error}</p>}
+          <div>
+            <button type="button" className="mi-btn main" onClick={generate} disabled={loading}>
+              {loading ? "Generating your coaching guide..." : "Generate coaching guide"}
+            </button>
+          </div>
+          {!isPro && remaining <= 1 && !loading && <LastFree remaining={remaining} noun="session" onUpgrade={upgrade("limit")} />}
+        </div>
+      </section>
 
-        {/* ── Results ── */}
-        {result && (
-          <div ref={resultsRef}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-              <h2 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.navy, margin: 0, fontFamily: FONT.sans }}>Your coaching guide</h2>
-              <Badge color="green">Ready to use</Badge>
-            </div>
+      {topicCheck && !topicAccepted && (
+        <SharpenPanel title="Your coaching topic needs sharpening" reason={topicCheck.reason} value={sharpenedTopic} onChange={setSharpenedTopic} rows={3}
+          onUse={() => { setTopicAccepted(true); runGenerate(sharpenedTopic); }}
+          onKeep={() => { setTopicCheck(null); setTopicAccepted(true); setSharpenedTopic(form.coachingTopic); runGenerate(form.coachingTopic); }} />
+      )}
 
-            {/* Coaching approach */}
+      {result && (
+        <div ref={resultsRef} className="mi-stack" style={{ gap: 24 }}>
+          <h2 className="mi-h2" style={{ fontSize: 32 }}>Your coaching guide</h2>
+
+          <section className="mi-navy">
             {result.approach && (
-              <div style={{ background: COLORS.tealLight, borderRadius: 10, padding: "20px 24px", marginBottom: 20 }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: COLORS.navy, letterSpacing: "0.01em", margin: "0 0 6px", fontFamily: FONT.sans }}>The most important thing to hold in mind</p>
-                <p style={{ fontSize: 17, fontWeight: 500, color: COLORS.navy, margin: 0, fontFamily: FONT.sans, lineHeight: 1.5 }}>{result.approach}</p>
-              </div>
+              <>
+                <p className="mi-label" style={{ margin: 0 }}>The most important thing to hold in mind</p>
+                <p className="mi-lead">{result.approach}</p>
+              </>
             )}
-
-            {/* Zone + cadence row */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 20 }}>
-              <div style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "20px 24px" }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted, letterSpacing: "0.01em", margin: "0 0 4px", fontFamily: FONT.sans }}>Challenge and support zone</p>
-                <p style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: COLORS.navy, margin: "0 0 6px" }}>{result.challengeZone.zone}</p>
-                <p style={{ fontSize: 14, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans, lineHeight: "20px" }}>{result.challengeZone.managerGuidance}</p>
+            <div className="mi-inset" style={result.approach ? undefined : { marginTop: 0 }}>
+              <div>
+                <p className="mi-label">Challenge and support zone</p>
+                <h3 className="mi-h3">{result.challengeZone.zone}</h3>
+                <p className="mi-text" style={{ marginTop: 6 }}>{result.challengeZone.managerGuidance}</p>
               </div>
-              <div style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "20px 24px" }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted, letterSpacing: "0.01em", margin: "0 0 4px", fontFamily: FONT.sans }}>Coaching cadence</p>
-                <p style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: COLORS.navy, margin: "0 0 6px" }}>{result.cadence.frequency}</p>
-                <p style={{ fontSize: 14, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans, lineHeight: "20px" }}>{result.cadence.format}</p>
+              <div>
+                <p className="mi-label">Coaching cadence</p>
+                <h3 className="mi-h3">{result.cadence.frequency}</h3>
+                <p className="mi-text" style={{ marginTop: 6 }}>{result.cadence.format}</p>
               </div>
             </div>
+          </section>
 
-            {/* Cadence detail + ICS */}
-            <div style={{ background: COLORS.tealLight, borderRadius: 10, padding: "20px 24px", marginBottom: 20 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <p style={{ fontSize: 13, fontWeight: 600, color: COLORS.navy, letterSpacing: "0.01em", margin: 0, fontFamily: FONT.sans }}>Recommended coaching rhythm</p>
-                </div>
+          <div className="mi-two outputs">
+            <OutputBox toolName="Coach Ignite" kind="send" label={`For ${shortName} · share after the conversation`} title="Development summary" shareTitle={`Development summary for ${displayName(result.personName)}`} content={result.summary} />
+            <OutputBox toolName="Coach Ignite" kind="private" label="For you · private" title="Your conversation guide" shareTitle={`Coaching conversation guide for ${displayName(result.managerName)}`} content={result.guide}>
+              <div className="mi-cadence">
+                <p className="mi-label">Recommended coaching rhythm</p>
+                <p className="mi-text">{result.cadence.managerNote}</p>
+                <p className="mi-text" style={{ marginTop: 10 }}><strong>What to say to {shortName}:</strong> {result.cadence.delegateeNote}</p>
                 {!result.cadence.frequency.toLowerCase().includes("single") && (
-                  <button onClick={() => generateICS({ coachingTopic: result.coachingTopic, personName: result.personName, managerName: result.managerName, cadence: result.cadence })}
-                    style={{ display: "flex", alignItems: "center", minHeight: 40, padding: "0 18px", background: COLORS.navy, color: "#fff", border: "none", borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: FONT.sans, whiteSpace: "nowrap" }}>
-                    Add to calendar
-                  </button>
+                  <button type="button" className="mi-btn on-navy" style={{ marginTop: 16 }} onClick={() => generateICS({ coachingTopic: result.coachingTopic, personName: result.personName, managerName: result.managerName, cadence: result.cadence })}>Add to calendar</button>
                 )}
               </div>
-              <p style={{ fontSize: 14, color: COLORS.navy, lineHeight: 1.6, margin: "0 0 10px", fontFamily: FONT.sans }}><strong style={{ fontWeight: 600 }}>Manager note:</strong> {result.cadence.managerNote}</p>
-              <p style={{ fontSize: 14, color: COLORS.navy, lineHeight: 1.6, margin: 0, fontFamily: FONT.sans }}><strong style={{ fontWeight: 600 }}>What to say to {result.personName}:</strong> {result.cadence.delegateeNote}</p>
-            </div>
-
-            <OutputBox
-              title={`Coaching conversation guide for ${displayName(result.managerName)}`}
-              content={result.guide}
-              badge={{ color: "blue", label: "Manager only" }}
-            />
-            <OutputBox
-              title={`Development summary for ${displayName(result.personName)}`}
-              content={result.summary}
-              badge={{ color: "teal", label: "Share after the conversation" }}
-              spoken
-            />
-
-            <div style={{ background: COLORS.white, borderRadius: 10, padding: "16px 20px", border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-              <p style={{ fontSize: 14, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans }}>Both outputs are editable. Adjust to fit your voice before the conversation.</p>
-              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                {user && splitName((result?.personName || form.personName)) && (
-                  <button onClick={saveToPerson} disabled={saveState !== "idle"} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: saveState === "saved" ? COLORS.greenLight : COLORS.navy, border: saveState === "saved" ? `1px solid ${COLORS.green}` : "none", borderRadius: 10, color: saveState === "saved" ? COLORS.green : "#fff", cursor: saveState === "idle" ? "pointer" : "default", fontFamily: FONT.sans, fontWeight: 600 }}>
-                    {saveState === "saved" ? `Saved to ${(person || teamMatch).first_name}'s record` : saveState === "saving" ? "Saving..." : (person || teamMatch) ? `Save to ${(person || teamMatch).first_name}'s record` : `Add ${splitName((result?.personName || form.personName)).first_name} to your team and save`}
-                  </button>
-                )}
-                {user && splitName((result?.personName || form.personName)) && (
-                  <button onClick={handOver} disabled={handOverState !== "idle" || saveState === "saving"} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.navy, border: "none", borderRadius: 10, color: "#fff", cursor: handOverState === "idle" ? "pointer" : "default", fontFamily: FONT.sans, fontWeight: 600, opacity: handOverState === "idle" ? 1 : 0.7 }}>
-                    {handOverState === "idle" ? `Make this ${((person || teamMatch)?.first_name) || splitName((result?.personName || form.personName)).first_name}'s next goal` : "Saving..."}
-                  </button>
-                )}
-                <button onClick={downloadPdf} disabled={downloadingPdf} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, color: COLORS.navy, cursor: downloadingPdf ? "default" : "pointer", fontFamily: FONT.sans, fontWeight: 600, opacity: downloadingPdf ? 0.7 : 1 }}>{downloadingPdf ? "Preparing PDF..." : (isPro ? "Download PDF" : "Download PDF (Pro)")}</button>
-                <a href={DASHBOARD_URL} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, color: COLORS.navy, cursor: "pointer", fontFamily: FONT.sans, fontWeight: 600, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Back to dashboard</a>
-                <button onClick={resetAll} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, color: COLORS.navy, cursor: "pointer", fontFamily: FONT.sans, fontWeight: 500 }}>New session</button>
-              </div>
-            </div>
-            {addedPerson && saveState === "saved" && (
-              <p style={{ fontSize: 14, lineHeight: "22px", color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans }}>
-                {addedPerson.first_name} is now on your team. <a href={personRecordUrl(addedPerson.id)} style={{ color: COLORS.navy, textUnderlineOffset: 4 }}>Open {addedPerson.first_name}&rsquo;s record</a> to add their role and what they respond to. Every tool reads it.
-              </p>
-            )}
+            </OutputBox>
           </div>
-        )}
 
-        {/* ── How it works (pre-generate) ── */}
-        {!result && !loading && (
-          <div style={{ marginTop: 8 }}>
-            <h3 style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted, letterSpacing: "0.01em", margin: "0 0 16px", fontFamily: FONT.sans }}>How it works</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
-              {[
-                { n: "1", title: "Describe the situation", desc: "Tell us who you are coaching, what the topic is, and what you have observed." },
-                { n: "2", title: "Set the conversation goal", desc: "Awareness, commitment or reflection. The goal shapes the questions you will ask." },
-                { n: "3", title: "Get your guide", desc: "Receive a GROW conversation guide and a development summary ready to share." },
-              ].map(s => (
-                <div key={s.n} style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "20px 22px" }}>
-                  <div style={{ fontSize: 20, fontWeight: 600, color: COLORS.teal, marginBottom: 8, fontFamily: FONT.sans }}>{s.n}</div>
-                  <p style={{ fontSize: 15, fontWeight: 600, color: COLORS.navy, margin: "0 0 4px", fontFamily: FONT.sans }}>{s.title}</p>
-                  <p style={{ fontSize: 14, color: COLORS.navyMid, margin: 0, lineHeight: "20px", fontFamily: FONT.sans }}>{s.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+          {error && <p role="alert" className="mi-error">{error}</p>}
 
-        {/* ── Footer ── */}
-        <div style={{ borderTop: `1px solid ${COLORS.border}`, marginTop: 40, paddingTop: 20, textAlign: "center" }}>
-          <p style={{ fontSize: 13, color: COLORS.muted, margin: 0, fontFamily: FONT.sans }}>
-            Coach Ignite, part of <a href="https://management-ignition.com" style={{ color: COLORS.navyMid, textUnderlineOffset: 4 }}>Management Ignition</a>
-            {!isPro && <> · {remaining} free {remaining === 1 ? "use" : "uses"} remaining · <span style={{ textDecoration: "underline", textUnderlineOffset: 4, cursor: "pointer", color: COLORS.navyMid }} onClick={() => { setUpgradeTrigger("manual"); setShowUpgrade(true); }}>Upgrade</span></>}
-            {isPro && <> · <span style={{ color: COLORS.green, fontWeight: 600 }}>Pro, unlimited access</span></>}
-          </p>
+          {canSave && (
+            <NextOnRecord tool="goal" name={shortName} onTeam={onTeam} line="A goal, to hold on to what you agree."
+              saveState={saveState} onSave={saveToPerson} handOverState={handOverState} onHandOver={handOver} action={`Make this ${shortName}'s next goal`} />
+          )}
+          {addedPerson && saveState === "saved" && <AddedNote person={addedPerson} />}
+
+          <ResultBar note="Both outputs are editable. Adjust to fit your voice before the conversation.">
+            <button type="button" className="mi-btn ghost" onClick={downloadPdf} disabled={downloadingPdf}>{downloadingPdf ? "Preparing PDF..." : (isPro ? "Download PDF" : "Download PDF (Pro)")}</button>
+            <button type="button" className="mi-btn ghost" onClick={resetAll}>New session</button>
+          </ResultBar>
         </div>
+      )}
 
-      </div>
-    </div>
+      {!result && !loading && (
+        <HowItWorks steps={[
+          ["Describe the situation", "Tell us who you are coaching, what the topic is, and what you have observed."],
+          ["Set the conversation goal", "Awareness, commitment or reflection. The goal shapes the questions you will ask."],
+          ["Get your guide", "Receive a GROW conversation guide and a development summary ready to share."],
+        ]} />
+      )}
+
+      <ToolFoot toolName="Coach Ignite" isPro={isPro} remaining={remaining} onUpgrade={upgrade("manual")} />
+    </ToolShell>
   );
 }
